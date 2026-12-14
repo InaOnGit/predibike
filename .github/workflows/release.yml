@@ -1,0 +1,37 @@
+# Versionnement automatisé (semantic-release) : calcule la version à partir des commits
+# conventionnels (feat:, fix:, BREAKING CHANGE), met à jour CHANGELOG.md et crée le tag vX.Y.Z
+# (qui déclenche le workflow CD).
+#
+# IMPORTANT : un tag créé avec le GITHUB_TOKEN automatique ne déclenche AUCUN autre workflow
+# (règle GitHub contre les boucles). Pour que le CD démarre tout seul après la release, créer un
+# jeton personnel (fine-grained, dépôt predibike, droits Contents / Issues / Pull requests en
+# lecture-écriture) et l'enregistrer dans les secrets du dépôt sous le nom RELEASE_TOKEN.
+# Sans ce secret, la release fonctionne mais le CD se lance à la main (workflow_dispatch).
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          npx --yes -p semantic-release@24 -p @semantic-release/changelog@6 -p @semantic-release/git@10 \
+            -p conventional-changelog-conventionalcommits@8 semantic-release

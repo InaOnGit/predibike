@@ -1,0 +1,102 @@
+# C13 - Chaîne de livraison continue du MODÈLE (approche MLOps)
+# validation des données -> tests modèle -> entraînement -> validation des seuils -> packaging -> déploiement
+name: MLOps - pipeline du modèle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/predibike/ml/**"
+      - "src/predibike/etl/**"
+      - "tests/test_model.py"
+      - "requirements.txt"
+  schedule:
+    - cron: "0 3 1 * *"        # ré-entraînement mensuel (nouvelles données BAAC / météo)
+  workflow_dispatch:
+    inputs:
+      data_mode:
+        description: "Source des données (auto = vraies données, synthetic = jeu de secours)"
+        default: auto
+        type: choice
+        options: [auto, synthetic]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/predibike-api-ia
+
+jobs:
+  validate-and-test:
+    name: 1. Validation des données et tests du modèle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build api-ia
+      - name: Tests de validation des données, préparation, entraînement, évaluation
+        run: docker compose run --rm tests python -m pytest tests/test_model.py tests/test_etl.py --no-cov -v
+
+  train:
+    name: 2. Entraînement et validation (XGBoost vs LightGBM)
+    runs-on: ubuntu-latest
+    needs: validate-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrer la base et MLflow
+        run: docker compose up -d --build --wait db mlflow
+      - name: Collecte et préparation des données
+        run: docker compose run --rm -e DATA_MODE=${{ inputs.data_mode || 'auto' }} etl
+      - name: Entraînement + validation des seuils (échec si ROC-AUC / F1 insuffisants)
+        run: docker compose run --rm train
+      - name: Export du modèle validé
+        run: |
+          mkdir -p artefacts && chmod 777 artefacts
+          docker compose run --rm -v "$PWD/artefacts:/out" train \
+            sh -c "cp /app/models/model.joblib /app/models/model_card.json /app/models/reference_stats.json /out/"
+          cat artefacts/model_card.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modele-valide
+          path: artefacts/
+      - if: always()
+        run: docker compose down -v
+
+  package:
+    name: 3. Packaging (image Docker de l'API IA avec le modèle)
+    runs-on: ubuntu-latest
+    needs: train
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: modele-valide
+          path: model-ctx/models/
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construire et publier l'image versionnée (code + modèle validé)
+        run: |
+          docker compose build api-ia
+          cat > model-ctx/Dockerfile <<'EOF'
+          FROM predibike-app:1.0.0
+          COPY --chown=predibike:predibike models/ /app/models/
+          ENV MODEL_SOURCE=local
+          EOF
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest model-ctx
+          docker push --all-tags $IMAGE
+
+  deploy:
+    name: 4. Déploiement (environnement de recette)
+    runs-on: ubuntu-latest
+    needs: package
+    environment: recette
+    steps:
+      - name: Démarrer l'image publiée et vérifier le modèle
+        run: |
+          docker run -d --name api-ia -p 8000:8000 -e MODEL_SOURCE=local ${{ env.IMAGE }}:${{ github.sha }}
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 2; done
+          curl -fs http://localhost:8000/health | grep -q '"status":"ok"'

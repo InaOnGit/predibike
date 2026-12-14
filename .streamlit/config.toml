@@ -1,0 +1,20 @@
+[theme]
+# Contraste texte/fond > 7:1 (WCAG AAA) ; couleur primaire contrastée sur fond blanc (> 4.5:1)
+base = "light"
+primaryColor = "#0B5D1E"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F4F1"
+textColor = "#1A1A1A"
+font = "sans serif"
+
+[server]
+headless = true
+port = 8501
+address = "0.0.0.0"
+enableXsrfProtection = true
+
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

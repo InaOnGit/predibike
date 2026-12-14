@@ -1,0 +1,31 @@
+# --- Données / ETL
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+duckdb==2.0.1
+requests==2.34.2
+beautifulsoup4==4.15.0
+SQLAlchemy==2.1.9
+psycopg2-binary==2.9.13
+python-dotenv==1.2.4
+# --- IA / MLOps
+scikit-learn==1.9.1
+xgboost==3.4.1
+lightgbm==4.7.0
+mlflow==3.18.0
+joblib==1.6.0
+# --- API
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+python-multipart==0.0.34
+PyJWT==2.15.1
+bcrypt==5.1.0
+prometheus_client==0.26.0
+# --- Application
+streamlit==1.68.0
+# --- Qualité
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0
+ruff==0.17.6

@@ -1,0 +1,73 @@
+# C18 - Intégration continue : à chaque push / pull request, lint + tests automatisés DANS l'image Docker
+name: CI - qualité et tests
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: check src tests scripts
+
+  tests:
+    name: Tests unitaires et d'intégration (Docker)
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image
+        run: docker compose build api-ia
+
+      - name: Lancer les tests (pytest + couverture)
+        run: |
+          mkdir -p reports && chmod 777 reports
+          docker compose run --rm -v "$PWD/reports:/app/reports" tests \
+            python -m pytest --junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests
+          path: reports/
+
+      - name: Résumé de la couverture
+        if: always()
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          rate = float(ET.parse("reports/coverage.xml").getroot().get("line-rate")) * 100
+          print(f"### Couverture de code : {rate:.1f} %")
+          EOF
+
+  docker-smoke:
+    name: Démarrage de la stack (smoke test)
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrer les services
+        run: docker compose up -d --build --wait db mlflow api-data api-ia
+      - name: Vérifier les endpoints de santé
+        run: |
+          curl -fsS http://localhost:8001/health
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:5000/health
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Arrêt
+        if: always()
+        run: docker compose down -v

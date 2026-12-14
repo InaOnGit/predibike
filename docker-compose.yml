@@ -1,0 +1,215 @@
+# PrediBike - stack complète conteneurisée
+#   docker compose up -d --build          -> TOUT : base, données, modèle, APIs, appli, MLflow, Grafana
+#                                            (le 1er lancement remplit la base et entraîne le modèle)
+# Commandes facultatives :
+#   docker compose run --rm etl           -> relancer la collecte + import BDD
+#   docker compose run --rm train         -> ré-entraîner XGBoost / LightGBM + MLflow
+#   docker compose run --rm tests         -> tests automatisés
+name: predibike
+
+x-app: &app
+  image: predibike-app:1.0.0
+  pull_policy: never          # image construite localement par le service api-ia
+  restart: unless-stopped
+  environment: &app-env
+    DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-predibike}:${POSTGRES_PASSWORD:-predibike}@db:5432/${POSTGRES_DB:-predibike}
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    API_DATA_URL: http://api-data:8001
+    API_IA_URL: http://api-ia:8000
+    JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please-32chars}
+    ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@predibike.fr}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-PrediBike2024!}
+    DATA_MODE: ${DATA_MODE:-auto}
+    ALLOW_SYNTHETIC_FALLBACK: ${ALLOW_SYNTHETIC_FALLBACK:-false}
+    BAAC_YEARS: ${BAAC_YEARS:-2020-2024}
+    MODEL_SOURCE: mlflow
+  volumes:
+    - app_data:/app/data
+    - ./data/raw:/app/data/raw       # jeux de données bruts livrés dans le dossier du projet
+    - models:/app/models
+    - logs:/app/logs
+
+services:
+  # ------------------------------------------------------------ base de données (C4)
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-predibike}
+      POSTGRES_USER: ${POSTGRES_USER:-predibike}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-predibike}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"     # accès DBeaver : localhost:5432
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./data/database/mpd_predibike.sql:/docker-entrypoint-initdb.d/01_mpd_predibike.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-predibike} -d ${POSTGRES_DB:-predibike}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ------------------------------------------------------------ suivi d'expériences & registry (C8, C11, C13)
+  mlflow:
+    <<: *app
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --serve-artifacts --allowed-hosts "*"
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # ------------------------------------------------------------ initialisation automatique
+  # 1er "docker compose up" : ETL (données réelles de data/raw) + entraînement ; ensuite : ne refait rien
+  init:
+    <<: *app
+    restart: "no"
+    command: python -m predibike.bootstrap
+    depends_on:
+      db:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+
+  # ------------------------------------------------------------ API données (C5)
+  api-data:
+    <<: *app
+    command: uvicorn predibike.api_data.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ------------------------------------------------------------ API IA (C9)
+  api-ia:
+    <<: *app
+    build: .
+    pull_policy: build
+    command: uvicorn predibike.api_ia.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ------------------------------------------------------------ application (C10, C17)
+  app:
+    <<: *app
+    command: streamlit run src/predibike/app/streamlit_app.py
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api-data
+      - api-ia
+
+  # ------------------------------------------------------------ monitoring (C11, C20)
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_RENDERING_SERVER_URL: http://renderer:8081/render
+      GF_RENDERING_CALLBACK_URL: http://grafana:3000/
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - renderer
+
+  # rendu des panneaux Grafana en images PNG (menu Share > Download image)
+  renderer:
+    image: grafana/grafana-image-renderer:latest
+    restart: unless-stopped
+    environment:
+      ENABLE_METRICS: "true"
+
+  # ------------------------------------------------------------ tâches ponctuelles (profil "jobs")
+  export-grafana:
+    <<: *app
+    restart: "no"
+    profiles: ["jobs"]
+    command: python scripts/exporter_grafana.py
+    volumes:
+      - ./captures/grafana:/app/captures/grafana
+    depends_on:
+      - grafana
+
+  etl:
+    <<: *app
+    restart: "no"
+    profiles: ["jobs"]
+    command: python -m predibike.etl.run_pipeline
+    depends_on:
+      db:
+        condition: service_healthy
+
+  train:
+    <<: *app
+    restart: "no"
+    profiles: ["jobs"]
+    command: python -m predibike.ml.train
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+  tests:
+    <<: *app
+    restart: "no"
+    profiles: ["jobs"]
+    command: python -m pytest
+    environment:
+      <<: *app-env
+      DATABASE_URL: sqlite:////tmp/tests.db
+    volumes: []
+
+volumes:
+  pg_data:
+  mlflow_data:
+  app_data:
+  models:
+  logs:
+  prometheus_data:
+  grafana_data:
