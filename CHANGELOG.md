@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/InaOnGit/predibike/compare/v1.0.1...v1.0.2) (2026-12-14)
+
+### Bug Fixes
+
+* le commit de release ne bloque plus le déclenchement du CD ([#2](https://github.com/InaOnGit/predibike/issues/2)) ([2c084b0](https://github.com/InaOnGit/predibike/commit/2c084b025a4ab682a998c1b3bb372c1790fe0be7))
+
 ## [1.0.1](https://github.com/InaOnGit/predibike/compare/v1.0.0...v1.0.1) (2026-12-14)
 
 ### Bug Fixes
