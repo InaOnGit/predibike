@@ -120,7 +120,8 @@ Voir [`docs/journal.md`](docs/journal.md) pour le suivi détaillé,
 semaine par semaine, et [`CHANGELOG.md`](CHANGELOG.md) pour l'historique
 des versions (généré automatiquement par semantic-release).
 
-**Version actuelle : v1.0.0**
+![Dernière version](https://img.shields.io/github/v/release/InaOnGit/predibike?label=version)
+![CI](https://github.com/InaOnGit/predibike/actions/workflows/ci.yml/badge.svg)
 
 État actuel : chaîne complète opérationnelle — collecte, base de données,
 modèle (XGBoost retenu, ROC-AUC ≈ 0,71 sur le jeu de test et ≈ 0,77 en validation croisée,
