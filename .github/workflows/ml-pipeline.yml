@@ -81,6 +81,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Nom d'image en minuscules (exigence de ghcr.io)
+        run: echo "IMAGE=${IMAGE,,}" >> "$GITHUB_ENV"
       - name: Construire et publier l'image versionnée (code + modèle validé)
         run: |
           docker compose build api-ia
@@ -98,6 +100,13 @@ jobs:
     needs: package
     environment: recette
     steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Nom d'image en minuscules (exigence de ghcr.io)
+        run: echo "IMAGE=${IMAGE,,}" >> "$GITHUB_ENV"
       - name: Démarrer l'image publiée et vérifier le modèle
         run: |
           docker run -d --name api-ia -p 8000:8000 -e MODEL_SOURCE=local ${{ env.IMAGE }}:${{ github.sha }}
