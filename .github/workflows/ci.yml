@@ -58,7 +58,9 @@ jobs:
     needs: tests
     steps:
       - uses: actions/checkout@v4
-      - name: Démarrer les services
+      - name: Démarrer les services (jeu de test, BNAC absent du dépôt)
+        env:
+          DATA_MODE: synthetic
         run: docker compose up -d --build --wait db mlflow api-data api-ia
       - name: Vérifier les endpoints de santé
         run: |

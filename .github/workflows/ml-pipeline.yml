@@ -15,8 +15,8 @@ on:
   workflow_dispatch:
     inputs:
       data_mode:
-        description: "Source des données (auto = vraies données, synthetic = jeu de secours)"
-        default: auto
+        description: "Source des données (synthetic = jeu de test, par défaut sur GitHub ; auto = vraies données, nécessite le fichier BNAC absent du dépôt)"
+        default: synthetic
         type: choice
         options: [auto, synthetic]
 
@@ -44,9 +44,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Démarrer la base et MLflow
-        run: docker compose up -d --build --wait db mlflow
+        run: |
+          docker compose build api-ia
+          docker compose up -d --wait db mlflow
       - name: Collecte et préparation des données
-        run: docker compose run --rm -e DATA_MODE=${{ inputs.data_mode || 'auto' }} etl
+        run: docker compose run --rm -e DATA_MODE=${{ inputs.data_mode || 'synthetic' }} etl
       - name: Entraînement + validation des seuils (échec si ROC-AUC / F1 insuffisants)
         run: docker compose run --rm train
       - name: Export du modèle validé
