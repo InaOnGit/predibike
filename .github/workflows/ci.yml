@@ -61,7 +61,9 @@ jobs:
       - name: Démarrer les services (jeu de test, BNAC absent du dépôt)
         env:
           DATA_MODE: synthetic
-        run: docker compose up -d --build --wait db mlflow api-data api-ia
+        run: |
+          chmod -R a+rwX data/raw   # le conteneur (uid 1000) doit pouvoir écrire dans le dossier monté
+          docker compose up -d --build --wait db mlflow api-data api-ia
       - name: Vérifier les endpoints de santé
         run: |
           curl -fsS http://localhost:8001/health
