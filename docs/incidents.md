@@ -75,6 +75,45 @@ détection → analyse → correctif → test de non-régression → documentati
 - **Correctif** : `POSTGRES_PORT=5433` dans `.env` ; DBeaver sur le port 5433.
 - **Non-régression** : paramètre documenté dans `.env.example` et le README.
 
+## INC-010 — Pipeline MLOps : image Docker introuvable sur GitHub
+
+- **Détection** : premier push sur GitHub ; le job « Entraînement » du pipeline MLOps échoue en 14 s
+  (`No such image: predibike-app:1.0.0`).
+- **Cause** : sur un serveur neuf, l'image n'existe pas. Seul le service `api-ia` porte une section `build` : démarrer `db` et `mlflow`
+  avec `--build` ne la construisait donc pas, alors que tous les services partagent cette image.
+- **Correctif** : `docker compose build api-ia` avant le démarrage (`ml-pipeline.yml`).
+- **Non-régression** : le pipeline MLOps passe désormais ses quatre jobs, exécution manuelle #4.
+
+## INC-011 — Stack impossible à démarrer sur GitHub (smoke test et recette)
+
+- **Détection** : « Démarrage de la stack » en échec ; journal du conteneur `init` :
+  `sqlite3.OperationalError: unable to open database file`.
+- **Cause** : le dossier `data/raw` est monté dans le conteneur, qui tourne sous un utilisateur non administrateur (uid 1000).
+  Sur Windows, Docker Desktop laisse tout écrire ; sur le serveur GitHub, le dossier appartient à un autre utilisateur et le conteneur
+  ne peut pas y créer de fichier. De plus, le mode `auto` exige le fichier BNAC, volontairement absent du dépôt (taille, licence ODbL).
+- **Correctif** : `chmod -R a+rwX data/raw` avant le démarrage et `DATA_MODE=synthetic` pour la CI, le pipeline MLOps et la recette
+  (`ci.yml`, `ml-pipeline.yml`, `cd.yml`). L'entraînement sur données réelles reste exécuté en local (MLflow local).
+- **Non-régression** : CI verte (6 contrôles sur la pull request) et CD de recette vert (exécution #4 sur `main`).
+
+## INC-012 — Publication de l'image refusée par le registre GitHub
+
+- **Détection** : job « Packaging » en échec à l'étape de publication, après la construction de l'image.
+- **Cause** : le nom de l'image reprend l'identifiant du compte GitHub, qui contient des majuscules ; le registre `ghcr.io` n'accepte que des
+  minuscules. Cause identifiée par le format du nom, confirmée par la réussite du correctif (journal d'erreur non relu).
+- **Correctif** : nom converti en minuscules (`${IMAGE,,}`) et connexion au registre ajoutée au job de déploiement,
+  l'image publiée étant privée par défaut.
+- **Non-régression** : pipeline MLOps vert sur ses quatre jobs ; image `predibike-api-ia` visible dans les Packages du dépôt.
+
+## INC-013 — Le CD ne démarrait pas après une release
+
+- **Détection** : la release `v1.0.1` était créée mais aucune exécution du workflow CD n'apparaissait.
+- **Cause** : deux mécanismes cumulés. (1) Un tag créé avec le `GITHUB_TOKEN` automatique ne déclenche aucun autre workflow
+  (protection de GitHub contre les boucles). (2) Le commit de release de semantic-release portait `[skip ci]` dans son message ; le tag
+  pointant sur ce commit, GitHub ignorait aussi les workflows qu'il aurait déclenchés.
+- **Correctif** : jeton personnel limité au dépôt (secret `RELEASE_TOKEN`, droits Contents / Issues / Pull requests) utilisé par
+  `release.yml`, et retrait de `[skip ci]` dans `.releaserc.json`.
+- **Non-régression** : la release `v1.0.2` a déclenché le CD toute seule.
+
 ## Procédure de diagnostic
 
 ```bash
