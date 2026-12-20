@@ -1,12 +1,13 @@
-"""C1 - Extraction automatisée depuis des PAGES WEB (scraping des sites municipaux).
+"""C1 - Extraction automatisée depuis des PAGES WEB (scraping).
+
+Ce scraper est testé mais n'est plus branché au pipeline : la source d'aménagements est la BNAC (extract_amenagements.py).
 
 Chaque page "aménagements cyclables" d'une commune contient :
   - un titre <h1 data-insee="..."> identifiant la commune,
   - un tableau <table class="amenagements"> (type, voie, longueur, zone 30, mise en service),
   - éventuellement un lien <a rel="next"> vers la page suivante (pagination suivie automatiquement).
 
-Les sources sont des URL http(s) (conteneur "sites-municipaux" dans docker-compose)
-ou des fichiers HTML locaux.
+Les sources sont des URL http(s) ou des fichiers HTML locaux (pages de test de data/raw/web).
 """
 from __future__ import annotations
 

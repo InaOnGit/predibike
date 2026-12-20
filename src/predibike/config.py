@@ -84,8 +84,8 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "PrediBike2024!")
 API_DATA_URL = os.getenv("API_DATA_URL", "http://localhost:8001")
 API_IA_URL = os.getenv("API_IA_URL", "http://localhost:8000")
 
-# Sources de scraping : pages "aménagements cyclables" des communes.
-# Par défaut, pages locales servies dans data/raw/web (copie hors-ligne des sites municipaux).
+# Sources du scraper (non branché au pipeline) : pages "aménagements cyclables" de communes.
+# Par défaut, pages HTML de test de data/raw/web (aucune donnée réelle) : voir scrape_amenagements.py.
 SCRAPING_SOURCES = [
     s.strip()
     for s in os.getenv("SCRAPING_SOURCES", "").split(",")

@@ -1,6 +1,6 @@
 """C3 - Règles d'agrégation et de nettoyage des données multi-sources.
 
-Sources : BAAC (fichiers), Open-Meteo (API REST), sites municipaux (scraping), INSEE (base SQL).
+Sources : BAAC (fichiers), Open-Meteo (API REST), BNAC (fichier, aménagements cyclables), INSEE (base SQL).
 Règles appliquées :
   - suppression des entrées corrompues (clé manquante, coordonnées hors zone, valeurs impossibles),
   - homogénéisation des formats (codes INSEE sur 5 caractères, décimales, dates, unités km/m, booléens),
