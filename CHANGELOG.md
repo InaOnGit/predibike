@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/InaOnGit/predibike/compare/v1.0.2...v1.0.3) (2026-12-20)
+
+### Bug Fixes
+
+* la page À propos cite la BNAC à la place des sites municipaux ([#5](https://github.com/InaOnGit/predibike/issues/5)) ([d6c04fd](https://github.com/InaOnGit/predibike/commit/d6c04fd931f894a20c4a1d22ba1601ef31bd22cb))
+
 ## [1.0.2](https://github.com/InaOnGit/predibike/compare/v1.0.1...v1.0.2) (2026-12-14)
 
 ### Bug Fixes
