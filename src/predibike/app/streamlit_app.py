@@ -142,7 +142,7 @@ def page_about() -> None:
     except ApiError as err:
         st.warning(str(err))
     st.markdown(
-        "- Sources : BAAC (ONISR, data.gouv.fr), Open-Meteo, sites municipaux, INSEE.\n"
+        "- Sources : BAAC (ONISR, data.gouv.fr), Open-Meteo, BNAC (Geovelo, data.gouv.fr), INSEE (geo.api.gouv.fr).\n"
         "- Le score est un **élément d'objectivation** : il ne remplace pas l'arbitrage politique ou technique.\n"
         "- Déclaration d'accessibilité : conformité partielle RGAA 4.1 (voir docs/accessibilite.md)."
     )
