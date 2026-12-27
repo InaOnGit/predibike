@@ -12,7 +12,7 @@ détection → analyse → correctif → test de non-régression → documentati
   fichier lui-même comporte une faute de frappe).
 - **Correctif** : `extract_baac.read_baac_csv` renomme `Accident_Id` → `Num_Acc` ; l'expression régulière
   de détection accepte `caract*` et `carct*`.
-- **Non-régression** : extraction réelle 2020-2024 validée (2 483 accidents vélo).
+- **Non-régression** : extraction réelle 2020-2024 validée (2 483 accidents vélo à l'époque ; 2 718 après les corrections ultérieures, voir INC-007).
 
 ## INC-002 — Constructions Docker simultanées en échec sous Windows
 
@@ -26,7 +26,7 @@ détection → analyse → correctif → test de non-régression → documentati
 - **Détection** : test `test_performances_minimales` en échec (F1 = 0,20 < 0,30).
 - **Cause** : le seuil maximisant le F1 était calculé sur les prédictions du jeu d'entraînement (sur-apprentissage).
 - **Correctif** : seuil choisi sur les prédictions *out-of-fold* (`cross_val_predict`, 5 plis).
-- **Non-régression** : 37 tests au vert ; F1 réel 0,665.
+- **Non-régression** : tests au vert (37 à l'époque, 51 aujourd'hui) ; F1 de test 0,61 sur le dernier entraînement réel (run MLflow du 22 décembre 2026).
 
 ## INC-004 — Champ `int` de l'API en conflit avec le type Python
 

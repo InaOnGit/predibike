@@ -1,13 +1,14 @@
 # Journal d'avancement
 
-| Semaine | Réalisé | Difficultés / décisions |
+Projet mené seule, à temps partiel (le soir et les jours de cours), de septembre à décembre 2026.
+Le suivi se fait par phases, et non par semaines.
+
+| Phase | Réalisé | Difficultés / décisions |
 |---|---|---|
-| S1 | Cadrage, personas, user stories, veille (AI Act, CNIL) | Positionnement « aide à la décision » et non décision automatique |
-| S2 | Architecture, MCD / MLD / MPD, script PostGIS | Géométrie générée depuis lat/long pour garder un ORM compatible SQLite en test |
-| S3 | ETL : BAAC (fichiers), Open-Meteo (API), scraping, INSEE (SQL), data lake Parquet + DuckDB | INC-001 (Accident_Id 2022) |
-| S4 | Nettoyage / agrégation, import en base, API données | Minimisation RGPD : tranche d'âge, pas d'adresse |
-| S5 | Benchmark services IA, MLflow, entraînement XGBoost vs LightGBM | XGBoost retenu (ROC-AUC 0,756 vs 0,736) ; INC-003 |
-| S6 | API IA, recommandations, application Streamlit, accessibilité | INC-004 |
-| S7 | Docker Compose, CI/CD GitHub Actions, semantic-release | INC-002 |
-| S8 | Prometheus, Grafana, alertes, dérive PSI, feedback loop ; version v1.0.0 | — |
-| S9 (déc. 2026) | Audit des sources et du périmètre avant soutenance : données réelles uniquement, vélos à assistance électrique, aménagements BNAC, 51 tests | INC-006, INC-007, INC-008, INC-009 |
+| Cadrage | personas, user stories, architecture, MCD / MLD / MPD, script PostGIS | positionnement « aide à la décision » et non décision automatique ; géométrie générée depuis lat/long pour garder un ORM compatible SQLite en test |
+| Données | ETL : BAAC (fichiers), Open-Meteo (API), scraping, INSEE (SQL), lac Parquet + DuckDB ; nettoyage, import, API de données | INC-001 (`Accident_Id` en 2022) ; minimisation RGPD : tranche d'âge, pas d'adresse |
+| Modèle | benchmark des services IA, MLflow, entraînement XGBoost contre LightGBM ; API IA, recommandations, application Streamlit, accessibilité | INC-003 (seuil de décision sur-ajusté) ; INC-004 |
+| Industrialisation | Docker Compose, CI/CD GitHub Actions, semantic-release ; Prometheus, Grafana, alertes, dérive PSI, retour des utilisateurs ; version 1.0.0 | INC-002 |
+| Audit avant soutenance (décembre 2026) | données réelles uniquement, vélos à assistance électrique, aménagements BNAC, 51 tests ; versions 1.0.1 à 1.0.3 | INC-006 à INC-013 |
+
+Résultat du modèle retenu (XGBoost, run MLflow du 22 décembre 2026) : ROC-AUC 0,71 en test et 0,77 en validation croisée.
