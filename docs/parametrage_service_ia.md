@@ -9,7 +9,7 @@ Suite au benchmark, le service retenu est **MLflow** (open source), déployé en
 | Accessible aux conteneurs `train` et `api-ia` | `--host 0.0.0.0 --port 5000`, réseau Docker `predibike_default`, URI `http://mlflow:5000` |
 | Persistance des runs et du registre | `--backend-store-uri sqlite:////mlflow/mlflow.db` sur le volume `mlflow_data` |
 | Artefacts (modèles) servis par le serveur | `--serve-artifacts --artifacts-destination /mlflow/artifacts` (pas d'accès disque partagé requis) |
-| Sécurité des en-têtes Host (MLflow 3) | `--allowed-hosts "*"` limité au réseau Docker interne (port 5000 exposé uniquement en local) |
+| Sécurité des en-têtes Host (MLflow 3) | `--allowed-hosts "*"`. Limite connue : le port 5000 est publié sur la machine hôte (`5000:5000`) et le serveur n'a pas d'authentification ; adapté à un poste de développement, à restreindre en production (`127.0.0.1:5000:5000` ou proxy authentifié) |
 | Supervision | healthcheck `curl http://localhost:5000/health` dans `docker-compose.yml` |
 | Version alignée client/serveur | même image `predibike-app` (mlflow 3.18.0 figé dans `requirements.txt`) |
 

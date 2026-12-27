@@ -6,7 +6,7 @@
 d'aménagements cyclables des communes sont difficiles à comparer et à prioriser.
 **Objectif** : fournir un indicateur de risque objectivé et des pistes d'aménagement pour chaque lieu étudié.
 **Faisabilité** : données publiques disponibles (BAAC, météo, INSEE), modèle tabulaire atteignant
-ROC-AUC ≈ 0,76 — suffisant pour un usage d'aide à la décision (et non de décision automatique).
+ROC-AUC ≈ 0,71 en test et 0,77 en validation croisée (XGBoost, 22 décembre 2026), temps de réponse de l'API mesuré à 24 ms en moyenne (42 ms au maximum) — suffisant pour un usage d'aide à la décision (et non de décision automatique).
 
 ## 2. Personas
 

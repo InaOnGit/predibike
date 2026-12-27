@@ -1,33 +1,44 @@
 # Veille technique et réglementaire (C6)
 
+Projet mené seul, à temps partiel (le soir et les jours de cours, depuis septembre 2026). La veille est donc
+**légère, informelle et proportionnée**. Ce document décrit ce qui a été réellement fait, sans prétendre à un
+dispositif plus formalisé.
+
 ## Organisation
 
-| Élément | Choix |
+| Élément | Choix réel |
 |---|---|
-| Thématiques | (1) MLOps & modèles tabulaires, (2) réglementation IA & données, (3) accessibilité, (4) sécurité routière vélo |
-| Fréquence | 2 h / semaine, créneau fixe le vendredi matin ; synthèse partagée en rituel d'équipe (15 min) |
-| Outils | Feedly (agrégation RSS), Zotero (archivage), GitHub Discussions « Veille » (partage), alertes Google Scholar |
-| Méthode | collecte → tri (pertinence / fiabilité de la source) → fiche de synthèse → recommandation → décision tracée dans `journal.md` |
-| Travail collectif | chaque membre suit une thématique et présente ses fiches ; vote des recommandations à appliquer |
+| Veille technique | suivi de professionnels du métier sur LinkedIn (et, plus ponctuellement, d'autres réseaux sociaux) |
+| Partage de connaissances | dans mon entreprise, j'ai organisé des séances où les développeurs partagent leurs savoir-faire sur des sujets communs |
+| Rôle de la veille | source d'inspiration : repérer des sujets à approfondir, puis chercher dans les sources de référence |
+| Veille réglementaire | vérification des sites de référence au moment de la mise en place de chaque outil ou traitement (voir ci-dessous) |
+| Outillage | aucun outil dédié (ni agrégateur RSS, ni gestionnaire de références) |
+| Automatisation | envisagée avec n8n (flux automatisé de collecte), non retenue : les moyens disponibles suffisaient pour un projet individuel |
 
-## Sources sélectionnées (critère : source primaire ou reconnue)
+## Sites de référence consultés lors des mises en place
 
-| Thème | Sources |
+| Thème | Sites de référence |
 |---|---|
-| MLOps | blog et release notes MLflow, documentation XGBoost / LightGBM, papers with code, Made With ML |
-| Réglementation | CNIL (fiches IA), EUR-Lex (AI Act — règlement UE 2024/1689), Legifrance |
-| Accessibilité | DINUM / RGAA 4.1, W3C WAI (WCAG 2.2) |
-| Sécurité | OWASP Top 10 et API Security Top 10, CERT-FR |
-| Métier | ONISR (bilans annuels), CEREMA (guides aménagements cyclables), Club des villes et territoires cyclables |
+| MLOps | documentation et notes de version de MLflow, XGBoost, LightGBM |
+| Réglementation données | CNIL, data.gouv.fr (licences des jeux de données) |
+| Métier | CEREMA |
 
-## Fiches de synthèse et recommandations
+## Points de vigilance pris en compte dans le projet
 
-| Date | Sujet | Synthèse | Recommandation appliquée |
-|---|---|---|---|
-| S1 | AI Act | Un outil d'aide à la décision pour collectivités n'est pas un système « à haut risque » de l'annexe III, mais impose transparence et supervision humaine | Mention « aide à la décision, ne remplace pas l'arbitrage » dans l'appli et le README |
-| S2 | CNIL — IA et données publiques | Réutilisation de données publiques possible si minimisation et absence de ré-identification | Suppression adresse / année de naissance (tranche d'âge) |
-| S3 | MLflow 3 | Nouveau paramètre `name=` pour `log_model`, aliases du registry remplaçant les « stages » | Utilisation de l'alias `champion` |
-| S4 | XGBoost vs LightGBM | Performances proches sur petits jeux tabulaires, LightGBM plus rapide à grande échelle | Comparer les deux à chaque entraînement et retenir le meilleur ROC-AUC |
-| S5 | OWASP API Top 10 | Risques : authentification cassée, absence de limitation des ressources | JWT obligatoire, pagination bornée (`limit ≤ 1000`), validation Pydantic |
-| S6 | RGAA 4.1 | Information non portée par la seule couleur, alternatives textuelles des graphiques | Niveau de risque écrit + icône, tableau de données sous chaque graphique |
-| S7 | BAAC | Format homogène depuis 2019 ; renommage `Accident_Id` en 2022 | Normalisation des noms de colonnes dans `extract_baac.py` |
+Ces décisions ont été prises à la mise en place des outils, en vérifiant la source de référence. Elles ne sont pas issues d'un cycle de veille périodique avec fiches datées.
+
+| Sujet | Constat | Décision dans le projet |
+|---|---|---|
+| Réglementation de l'IA | un outil d'aide à la décision doit rester transparent et sous supervision humaine | mention « aide à la décision » dans l'application et le README |
+| Données publiques (CNIL) | minimisation, pas de ré-identification | suppression de l'adresse, âge en tranche |
+| MLflow 3 | les alias du registre remplacent les « stages » | alias `champion` |
+| Algorithmes | XGBoost et LightGBM sont proches sur de petits jeux tabulaires | comparaison systématique, retenue du meilleur ROC-AUC de test |
+| OWASP API | authentification, limitation des ressources | JWT obligatoire, pagination bornée, validation Pydantic |
+| RGAA 4.1 | information non portée par la couleur seule | niveau de risque écrit, alternative tabulaire aux graphiques |
+| BAAC | format modifié en 2022 (voir INC-001) | normalisation des colonnes dans `extract_baac.py` |
+
+## Limites assumées
+
+- Aucun journal de veille daté : la veille est décrite, mais non tracée.
+- Pas de veille réglementaire périodique : elle est faite à la mise en place des outils et des traitements.
+- Aucun exemple documenté où un contenu de veille a, seul, modifié une décision : elle a surtout servi à orienter les recherches.
