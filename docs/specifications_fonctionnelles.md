@@ -14,7 +14,7 @@ ROC-AUC ≈ 0,71 en test et 0,77 en validation croisée (XGBoost, 22 décembre 2
 |---|---|---|
 | **Claire, technicienne voirie (commune de 40 000 hab.)** | justifier une demande de piste cyclable | peu de temps, pas data scientist, usage au bureau |
 | **Marc, chargé de mission mobilités (Région)** | comparer les demandes de plusieurs communes | besoin de chiffres comparables |
-| **Sophie, élue adjointe aux mobilités** | comprendre le niveau de risque en réunion | malvoyante : utilise un zoom écran et le clavier |
+| **Sophie, élue adjointe aux mobilités** | comprendre le niveau de risque en réunion | malvoyante : utilise un zoom écran |
 
 ## 3. User stories (backlog priorisé MoSCoW)
 
