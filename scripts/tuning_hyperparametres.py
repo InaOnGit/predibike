@@ -11,6 +11,7 @@ Usage (dans Docker) :
   docker compose build train
   docker compose run --rm train python scripts/tuning_hyperparametres.py
 """
+
 from __future__ import annotations
 
 import json
@@ -24,7 +25,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_pre
 
 from predibike import config
 from predibike.ml.evaluate import compute_metrics, find_best_threshold
-from predibike.ml.features import FEATURES, prepare_xy, validate_dataset
+from predibike.ml.features import prepare_xy, validate_dataset
 from predibike.ml.train import SEED, build_models
 
 EXPERIENCE = "predibike-tuning"
@@ -94,7 +95,8 @@ def main() -> None:
             mlflow.log_metric("duree_recherche_s", duree)
             mlflow.log_text(
                 pd.DataFrame(recherche.cv_results_)[["params", "mean_test_score", "std_test_score", "rank_test_score"]]
-                .sort_values("rank_test_score").to_csv(index=False),
+                .sort_values("rank_test_score")
+                .to_csv(index=False),
                 "resultats_grille.csv",
             )
         resume[famille] = {"meilleurs_parametres": meilleurs, "depart": depart, "optimise": apres, "duree_s": round(duree)}
